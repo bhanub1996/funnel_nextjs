@@ -1,0 +1,147 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Users Table
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  firstName String?
+  lastName  String?
+  role      String   @default("VIEWER") // ADMIN, EDITOR, VIEWER
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenants   Tenant[]
+  pages     FunnelPage[]
+  leads     Lead[]
+  events    EventLog[]
+
+  @@map("users")
+}
+
+// Tenants Table
+model Tenant {
+  id          String   @id @default(cuid())
+  name        String
+  subdomain   String   @unique
+  customDomain String?
+  status      String   @default("ACTIVE") // ACTIVE, SUSPENDED
+  themeConfig Json     @default("{\"primaryColor\":\"#2563eb\",\"secondaryColor\":\"#1e40af\",\"accentColor\":\"#0ea5e9\",\"typography\":{\"headingFont\":\"Inter\",\"bodyFont\":\"Inter\",\"baseSize\":16},\"spacing\":{\"padding\":16,\"margin\":16,\"borderRadius\":8}}")
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  pages   FunnelPage[]
+  leads   Lead[]
+  logs    EventLog[]
+  webhooks WebhookDelivery[]
+  cache   ConfigCache[]
+
+  @@index([subdomain])
+  @@map("tenants")
+}
+
+// Funnel Pages Table
+model FunnelPage {
+  id          String   @id @default(cuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  title       String
+  slug        String
+  description String?
+  seoConfig   Json     @default("{\"metaTitle\":\"\",\"metaDescription\":\"\",\"keywords\":[],\"openGraphImage\":\"\"}")
+  sections    Json     @default("[]") // Array of SectionConfig
+  published   Boolean  @default(false)
+  createdBy   String?
+  creator     User?    @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  leads Lead[]
+  cache ConfigCache[]
+
+  @@unique([tenantId, slug])
+  @@index([tenantId])
+  @@index([slug])
+  @@map("funnel_pages")
+}
+
+// Lead Data Table
+model Lead {
+  id              String   @id @default(cuid())
+  tenantId        String
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  pageId          String?
+  page            FunnelPage? @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  name            String
+  email           String
+  phone           String?
+  preferredDate   DateTime?
+  additionalData  Json     @default("{}")
+  source          String   @default("web-form")
+  processed       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  @@index([tenantId])
+  @@index([pageId])
+  @@index([createdAt])
+  @@map("leads")
+}
+
+// Config Cache Table
+model ConfigCache {
+  id        Int      @id @default(autoincrement())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  pageId    String?
+  page      FunnelPage? @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  cacheKey  String
+  cacheData Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@unique([tenantId, cacheKey])
+  @@index([expiresAt])
+  @@map("config_cache")
+}
+
+// Event Log Table
+model EventLog {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  eventType String
+  eventData Json?
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([tenantId])
+  @@map("event_logs")
+}
+
+// Webhook Deliveries
+model WebhookDelivery {
+  id            String   @id @default(cuid())
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  webhookUrl    String
+  payload       Json
+  responseStatus Int?
+  responseBody  String?
+  delivered     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  deliveredAt   DateTime?
+
+  @@map("webhook_deliveries")
+}

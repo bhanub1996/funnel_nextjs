@@ -1,0 +1,37 @@
+{
+  "name": "nextjs-funnel-platform",
+  "version": "1.0.0",
+  "description": "Enterprise-grade Multi-Tenant Marketing Automation Funnel Platform - Next.js",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "db:setup": "npx prisma migrate dev",
+    "db:seed": "node scripts/seed.js",
+    "db:reset": "npx prisma migrate reset"
+  },
+  "dependencies": {
+    "next": "^14.0.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "typescript": "^5.3.3",
+    "prisma": "^5.7.0",
+    "@prisma/client": "^5.7.0",
+    "axios": "^1.6.2",
+    "zustand": "^4.4.2",
+    "lucide-react": "^0.294.0",
+    "tailwindcss": "^3.4.1",
+    "postcss": "^8.4.32",
+    "autoprefixer": "^10.4.16",
+    "uuid": "^9.0.1",
+    "dotenv": "^16.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.5",
+    "@types/react": "^18.2.37",
+    "@types/react-dom": "^18.2.15",
+    "eslint": "^8.56.0",
+    "eslint-config-next": "^14.0.0"
+  }
+}
